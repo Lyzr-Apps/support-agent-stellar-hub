@@ -192,18 +192,42 @@ function ChatPanel({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }
 
       const data = await response.json()
 
-      // Parse agent response
+      // Parse agent response - handle different response formats
       let agentContent = 'Sorry, I couldn\'t process that request. Please try again.'
 
+      // Extract the actual response text from the agent
       if (data.success && data.response) {
-        const agentResponse = data.response as AgentResponse
-        if (agentResponse.status === 'success' && agentResponse.result) {
-          agentContent = agentResponse.result
-        } else if (typeof data.response === 'string') {
+        // Handle response object with multiple fields
+        if (typeof data.response === 'object' && data.response !== null) {
+          // Try to get the 'response' field if it exists
+          if (data.response.response && typeof data.response.response === 'string') {
+            agentContent = data.response.response
+          }
+          // Try 'result' field
+          else if (data.response.result && typeof data.response.result === 'string') {
+            agentContent = data.response.result
+          }
+          // Try 'message' field
+          else if (data.response.message && typeof data.response.message === 'string') {
+            agentContent = data.response.message
+          }
+          // Try 'content' field
+          else if (data.response.content && typeof data.response.content === 'string') {
+            agentContent = data.response.content
+          }
+        }
+        // Handle string response directly
+        else if (typeof data.response === 'string') {
           agentContent = data.response
         }
-      } else if (data.raw_response) {
+      }
+      // Fallback to raw_response if available
+      else if (data.raw_response && typeof data.raw_response === 'string') {
         agentContent = data.raw_response
+      }
+      // Fallback to message field
+      else if (data.message && typeof data.message === 'string') {
+        agentContent = data.message
       }
 
       // Add agent response
